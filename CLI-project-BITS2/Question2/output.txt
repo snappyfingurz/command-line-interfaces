@@ -1,0 +1,40 @@
+$ gcc -o process_manager process_manager.c
+$ ./process_manager
+
+Web server simulator started (PID: 12450)
+Spawning 5 child processes...
+
+Parent spawned child 12451 for request 1
+Parent spawned child 12452 for request 2
+Parent spawned child 12453 for request 3
+Parent spawned child 12454 for request 4
+Parent spawned child 12455 for request 5
+
+Monitoring children...
+
+Child 12451 handling request 1 (will take 3 seconds)
+Child 12452 handling request 2 (will take 5 seconds)
+Child 12453 handling request 3 (will take 2 seconds)
+Child 12454 handling request 4 (will take 7 seconds)
+Child 12455 handling request 5 (will take 4 seconds)
+[Monitor] Cycle 1: 5 active children
+Child 12453 finished request 3
+Child 12453 exited with status 0
+Child 12451 finished request 1
+Child 12451 exited with status 0
+[Monitor] Cycle 2: 3 active children
+Child 12455 finished request 5
+Child 12455 exited with status 0
+[Monitor] Cycle 3: 2 active children
+Child 12452 finished request 2
+Child 12452 exited with status 0
+Child 12454 is hanging! (simulating unresponsive process)
+[Monitor] Cycle 4: 1 active children
+[Monitor] Cycle 5: 1 active children
+Child 12454 exceeded 10 second timeout (12 seconds). Sending SIGTERM...
+Child 12454 killed by signal 15
+[Monitor] Cycle 6: 0 active children
+
+All children have finished.
+
+Server shutdown complete.

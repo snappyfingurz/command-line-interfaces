@@ -1,0 +1,41 @@
+Question 4 - Log Monitoring Tool
+==================================
+
+Commands Used and Explanation:
+------------------------------
+
+1. chmod +x log_monitor.sh && ./log_monitor.sh
+   Makes the script executable and runs it. The script starts generating simulated log entries in the background and simultaneously monitors the log file for ERROR messages.
+
+2. The core monitoring pipeline is:
+   tail -f application.log 2>/dev/null | grep --line-buffered "ERROR" | tee error_report.txt
+
+   This is a single pipeline that does everything the question asks for. Let me break it down piece by piece.
+
+3. cat application.log
+   After the script finishes, this shows the full log that was generated with all INFO, DEBUG, WARNING, and ERROR entries.
+
+4. cat error_report.txt
+   Shows only the extracted ERROR lines that were captured by the pipeline.
+
+5. wc -l < application.log && wc -l < error_report.txt
+   Counts total log entries and total errors to verify the filtering worked correctly.
+
+Design of the Command Pipeline:
+---------------------------------
+
+tail -f: The -f flag means "follow" - instead of just showing the last lines and exiting, tail keeps watching the file and outputs new lines as they're appended. This is exactly what "display newly added log entries in real time" means. Without -f, we'd only see a snapshot of the current file contents.
+
+| (pipe): The pipe takes stdout from the command on the left and feeds it as stdin to the command on the right. Data flows through without being stored in intermediate files. This is more memory-efficient than writing temporary files, and each stage processes data as soon as it arrives.
+
+grep --line-buffered "ERROR": Filters the stream to only pass through lines containing "ERROR". The --line-buffered flag is crucial here. By default, grep buffers its output when it's writing to a pipe (not a terminal). This means error lines could be delayed by seconds or minutes. --line-buffered forces grep to flush after every matching line, so errors appear immediately. Without this flag, the real-time monitoring would feel laggy and unreliable.
+
+tee error_report.txt: tee reads from stdin and writes to both stdout AND a file simultaneously. This gives us two things at once - we see the errors on screen in real time AND we get a persistent copy in error_report.txt. If we used just > redirection, we'd save to file but see nothing on screen. If we used just stdout, we'd see it but have no record.
+
+2>/dev/null: This redirects stderr (file descriptor 2) to /dev/null, which is a special file that discards everything written to it. We put this on the tail command because if the log file doesn't exist yet when tail starts, it would print an error message. By sending stderr to /dev/null, we suppress those unnecessary error messages without affecting the actual log data flowing through stdout.
+
+> "$LOG_FILE" (at the start): The > with no command on the left truncates the file to zero bytes if it exists, or creates it if it doesn't. This ensures we start fresh each run.
+
+& (backgrounding): The generate_logs function runs with & to put it in the background. This way the monitoring pipeline can start at the same time. Without backgrounding, we'd have to wait for all logs to be generated before we could start monitoring, which defeats the purpose of real-time monitoring.
+
+The overall pipeline design follows the Unix philosophy: each tool does one thing well, and they're combined through pipes. tail watches the file, grep filters content, tee splits the output. No single tool needs to know about the others. This makes the solution modular and easy to modify - if you wanted WARNING messages too, you'd just change the grep pattern.

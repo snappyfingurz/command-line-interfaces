@@ -1,0 +1,37 @@
+Question 1 - Duplicate Submission Checker
+==========================================
+
+Commands Used and Explanation:
+------------------------------
+
+1. chmod +x setup_test.sh && ./setup_test.sh
+   This makes the setup script executable and runs it to create 7 sample submission files in the submissions folder. Some files have identical content to simulate duplicates.
+
+2. chmod +x duplicate_checker.sh && ./duplicate_checker.sh
+   This runs the main script. It goes through every file in the submissions directory, computes an MD5 hash for each one, and compares it against previously seen hashes. If a hash was already seen, the file is a duplicate and gets moved to the duplicates folder. Otherwise it gets copied to the unique_backup folder.
+
+3. cat report.txt
+   This displays the generated report showing how many files were processed, how many were duplicates, and how many unique files were backed up.
+
+4. cat errors.log
+   This shows any errors that occurred during execution, like permission issues or missing files.
+
+5. ls unique_backup/ && ls duplicates/
+   This lists the contents of both output folders to verify the script correctly separated originals from duplicates.
+
+Justification of Linux Commands and Techniques:
+------------------------------------------------
+
+- md5sum: Used to generate a unique hash for each file's content. Two files with identical content will always produce the same hash, making it reliable for detecting duplicates regardless of filename.
+
+- declare -A (associative array): Stores hash-to-filename mappings so we can quickly check if a hash has been seen before. This is more efficient than comparing every file against every other file.
+
+- 2>> (stderr redirection with append): All error messages from commands like mkdir, mv, cp, and md5sum are redirected to errors.log. The >> appends instead of overwriting, so we don't lose earlier errors. This keeps the main output clean.
+
+- > and >> (stdout redirection): The single > creates/overwrites the report file with the first line, and >> appends subsequent lines. This is standard practice for building output files line by line.
+
+- for loop with glob pattern: "for file in $SUBMISSION_DIR/*" iterates over all files in the directory. The -f test makes sure we skip subdirectories.
+
+- mv vs cp: Duplicates are moved (mv) to remove them from the original location, while unique files are copied (cp) to preserve the originals. This is a deliberate design choice for data safety.
+
+- mkdir -p: The -p flag creates parent directories if needed and doesn't throw an error if the directory already exists. This makes the script safe to run multiple times.

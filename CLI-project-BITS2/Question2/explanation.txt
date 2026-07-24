@@ -1,0 +1,26 @@
+Question 2 - Process Management for Web Server
+=================================================
+
+Commands Used and Explanation:
+------------------------------
+
+1. gcc -o process_manager process_manager.c
+   This compiles the C source file into an executable binary called process_manager. The gcc compiler links all necessary libraries automatically since we're only using standard POSIX headers.
+
+2. ./process_manager
+   This runs the program. It creates 5 child processes using fork(), each simulating a web request with a random duration. The parent monitors them every 2 seconds and kills any child that runs longer than 10 seconds.
+
+How Process Creation, Waiting, and Signal Handling Work Together:
+-----------------------------------------------------------------
+
+fork() creates a new child process by duplicating the parent. The child gets a copy of the parent's memory but runs independently. In this program, each child simulates handling a web request by sleeping for a random duration. The return value of fork() tells us which process we're in - zero means child, positive means parent (and the value is the child's PID).
+
+The SIGCHLD signal handler is the key to preventing zombie processes. When a child terminates, the kernel sends SIGCHLD to the parent. Our handler calls waitpid() with WNOHANG in a loop to reap all terminated children without blocking. This is critical because if we don't call wait/waitpid for a dead child, it stays in the process table as a zombie consuming resources.
+
+We use SA_RESTART flag in sigaction() so that if SIGCHLD arrives while the parent is in a sleep() call, the sleep automatically restarts instead of failing with EINTR. SA_NOCLDSTOP means we only get notified when children terminate, not when they stop (like from SIGSTOP).
+
+For killing unresponsive processes, we first try SIGTERM which gives the child a chance to clean up. If after 1 second the child is still alive (waitpid with WNOHANG returns 0), we escalate to SIGKILL which cannot be caught or ignored. This two-step approach is standard practice - you always try the polite signal first.
+
+The monitoring loop in the parent checks every 2 seconds how many children are still active. It tracks start times and compares against a 10-second timeout. This way we catch hung processes without using aggressive polling.
+
+waitpid(-1, NULL, WNOHANG) at the end is a final cleanup pass to reap any children that might have died between the last check and the exit.

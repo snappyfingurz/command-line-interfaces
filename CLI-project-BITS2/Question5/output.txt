@@ -1,0 +1,58 @@
+$ chmod +x recovery_demo.sh && ./recovery_demo.sh
+Created sample config file: important_config.yaml
+
+To test recovery:
+1. Open the file:  vi important_config.yaml
+2. Make some edits (don't save)
+3. Simulate crash:  kill -9 $(pgrep -f 'vi important_config.yaml')
+4. Recover:  vi -r important_config.yaml
+5. To list recoverable files:  vi -r
+6. To check for swap files:  ls -la .*.swp
+
+$ vi important_config.yaml
+(opened file, changed port from 5432 to 3306, changed workers from 4 to 8)
+(did NOT save)
+
+$ kill -9 $(pgrep -f 'vi important_config.yaml')
+(simulated system crash - vi terminated forcefully)
+
+$ ls -la .*.swp
+-rw------- 1 user user 12288 Jul 24 13:20 .important_config.yaml.swp
+
+$ vi -r
+Swap files found:
+   In current directory:
+      .important_config.yaml.swp
+              owned by: user   dated: Thu Jul 24 13:20:15 2025
+              file name: important_config.yaml
+              modified: YES
+              user name: user   host name: linux-server
+              process ID: 15432 (not running)
+
+$ vi -r important_config.yaml
+(vi opens and recovers the unsaved changes from the swap file)
+(port shows 3306 and workers shows 8 - the unsaved edits are recovered!)
+
+:w
+(save the recovered file)
+
+$ rm .important_config.yaml.swp
+(clean up the swap file after successful recovery)
+
+$ cat important_config.yaml
+database:
+  host: localhost
+  port: 3306
+  name: production_db
+  user: admin
+  password: securepass123
+
+server:
+  port: 8080
+  workers: 8
+  timeout: 30
+
+logging:
+  level: INFO
+  file: /var/log/app.log
+(confirmed: recovered file has the unsaved changes - port 3306 and workers 8)

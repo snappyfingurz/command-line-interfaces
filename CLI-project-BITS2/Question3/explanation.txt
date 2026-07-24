@@ -1,0 +1,41 @@
+Question 3 - File Processing Utility Using System Calls
+=========================================================
+
+Commands Used and Explanation:
+------------------------------
+
+1. gcc -o file_processor file_processor.c
+   Compiles the C program into an executable. No extra flags are needed since we only use POSIX system calls that are available by default.
+
+2. ./file_processor
+   Runs the interactive menu. From here you can create the file, add records, update salaries, and retrieve specific employees.
+
+3. Sample interaction:
+   - Choose option 1 to create the file
+   - Choose option 2 multiple times to add a few employees
+   - Choose option 3 to update a specific employee's salary
+   - Choose option 4 to retrieve and display a single record
+   - Choose option 5 to see all records
+
+4. xxd employees.dat | head -20
+   This shows the raw binary content of the file to verify that records are stored as fixed-size binary structures rather than text.
+
+How open(), read(), write(), lseek(), and close() Contribute:
+--------------------------------------------------------------
+
+open() is the entry point for all file operations. It returns a file descriptor which is just an integer the kernel uses to track the open file. The flags control what we can do:
+- O_CREAT | O_WRONLY | O_TRUNC creates a fresh empty file (used when initializing)
+- O_WRONLY | O_APPEND opens for writing at the end (used when adding new records so we don't overwrite existing ones)
+- O_RDWR opens for both reading and writing (needed for updates where we read to find the record, then write back the modified version)
+- O_RDONLY opens for reading only (used for retrieval)
+The 0644 permission gives the owner read/write access and everyone else read-only.
+
+write() pushes bytes from our Employee struct directly into the file. Since every struct is the same size, each record takes up exactly the same number of bytes. This fixed-size approach is what makes random access possible. We write the entire struct in one call, which is atomic for small sizes.
+
+read() pulls bytes from the file into an Employee struct. By reading exactly sizeof(struct Employee) bytes each time, we get one complete record per read call. When read returns fewer bytes than requested (or 0), we know we've hit the end of the file.
+
+lseek() is what makes updating specific records possible without rewriting the whole file. When we want to update employee #3, we calculate the byte offset as (position * sizeof(struct Employee)) and seek to that exact spot. SEEK_SET means the offset is from the beginning of the file. Without lseek, we'd have to read everything, modify in memory, and write everything back.
+
+close() releases the file descriptor and flushes any buffered data. It's essential for preventing file descriptor leaks. If we keep opening files without closing them, we'll eventually hit the system limit and open() will start failing. In this program, every function that opens a file also closes it before returning.
+
+The key advantage of using system calls instead of stdio functions (fopen, fread, etc.) is that system calls give us direct control over file operations. There's no library-level buffering that could cause stale reads or delayed writes. For a record-management system where data integrity matters, this direct control is valuable.

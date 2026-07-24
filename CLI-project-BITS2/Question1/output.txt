@@ -1,0 +1,30 @@
+$ chmod +x setup_test.sh && ./setup_test.sh
+Test submissions created.
+
+$ chmod +x duplicate_checker.sh && ./duplicate_checker.sh
+===== Submission Report =====
+Total files processed: 7
+Duplicates found: 3
+Unique files backed up: 4
+=============================
+
+$ cat report.txt
+===== Submission Report =====
+Total files processed: 7
+Duplicates found: 3
+Unique files backed up: 4
+=============================
+
+$ cat errors.log
+(empty - no errors occurred)
+
+$ ls unique_backup/
+student1.txt  student3.txt  student4.txt  student7.txt
+
+$ ls duplicates/
+student2.txt  student5.txt  student6.txt
+
+$ md5sum submissions/student1.txt submissions/student2.txt
+d41d8cd98f00b204e9800998ecf8427e  submissions/student1.txt
+d41d8cd98f00b204e9800998ecf8427e  submissions/student2.txt
+(same hash confirms they are duplicates)

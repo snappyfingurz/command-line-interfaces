@@ -1,0 +1,69 @@
+$ gcc -o file_processor file_processor.c
+$ ./file_processor
+
+===== Employee Record System =====
+1. Create new file
+2. Add employee
+3. Update employee salary
+4. Retrieve employee
+5. List all employees
+6. Exit
+Choice: 1
+File 'employees.dat' created successfully.
+
+===== Employee Record System =====
+Choice: 2
+Enter employee ID: 101
+Enter name: Rahul Sharma
+Enter department: Engineering
+Enter salary: 75000
+Employee 'Rahul Sharma' added successfully.
+
+===== Employee Record System =====
+Choice: 2
+Enter employee ID: 102
+Enter name: Priya Patel
+Enter department: Marketing
+Enter salary: 65000
+Employee 'Priya Patel' added successfully.
+
+===== Employee Record System =====
+Choice: 2
+Enter employee ID: 103
+Enter name: Amit Kumar
+Enter department: Finance
+Enter salary: 70000
+Employee 'Amit Kumar' added successfully.
+
+===== Employee Record System =====
+Choice: 5
+
+ID    Name                 Department      Salary
+-----------------------------------------------------------
+101   Rahul Sharma         Engineering     75000.00
+102   Priya Patel          Marketing       65000.00
+103   Amit Kumar           Finance         70000.00
+-----------------------------------------------------------
+Total records: 3
+
+===== Employee Record System =====
+Choice: 3
+Enter employee ID to update: 102
+Current record -> ID: 102, Name: Priya Patel, Dept: Marketing, Salary: 65000.00
+Enter new salary: 72000
+Record updated.
+
+===== Employee Record System =====
+Choice: 4
+Enter employee ID to retrieve: 102
+
+--- Employee Record ---
+ID:         102
+Name:       Priya Patel
+Department: Marketing
+Salary:     72000.00
+-----------------------
+
+===== Employee Record System =====
+Choice: 6
+Goodbye.

@@ -1,0 +1,104 @@
+Question 5 - Vi Recovery Mechanisms After a System Crash
+==========================================================
+
+Scenario: A developer is editing a critical configuration file using vi (or vim) and the system crashes before saving.
+
+Evaluation of Recovery Mechanisms:
+-----------------------------------
+
+1. SWAP FILES
+   When vi opens a file, say config.yaml, it immediately creates a hidden swap file called .config.yaml.swp in the same directory. Every few seconds (default is 4 seconds of idle time) and after typing about 200 characters, vi writes all unsaved changes to this swap file. The swap file uses a binary format that records every edit operation.
+
+   After a crash, when you open the same file again with "vi config.yaml", vi detects the swap file and prompts you to recover. You type :recover or press R when prompted. Vi replays all the operations from the swap file to reconstruct your editing session.
+
+   Recovery command:
+   vi -r config.yaml
+
+   To see all recoverable files:
+   vi -r
+
+   Strengths: This is automatic - you don't need to configure anything. It captures changes at regular intervals so you lose at most a few seconds of work. The swap file survives a crash because it's written to disk independently of the original file.
+
+   Weakness: If both the original file and swap file are on the same disk that dies physically, you lose both. Also, if the crash happens in the first few seconds before the first swap write, those initial edits are lost.
+
+2. UNDO HISTORY (persistent undo)
+   Vim (not basic vi) can save undo history to a file that persists across sessions. You enable this with:
+   set undofile
+   set undodir=~/.vim/undodir
+
+   When enabled, vim writes the complete undo tree to a file in the undodir. After recovering from a crash and opening the file, you can use u to undo and Ctrl-R to redo through the entire history, even changes from previous editing sessions.
+
+   Strengths: Gives you very granular recovery - you can step back to any exact point. The undo files are stored separately from the working file.
+
+   Weakness: This only helps if the file was previously saved with undofile enabled. If the crash happened during the first-ever edit of the file before any save, the undo file doesn't exist yet. This is more of a complement to swap recovery than a standalone solution.
+
+3. REGISTERS
+   Vi stores yanked (copied) and deleted text in registers. Named registers (a-z) are saved in the viminfo file (~/.viminfo) which gets written periodically and when vi exits normally.
+
+   After a crash, you can open vi and use "ap to paste from register a, or :registers to see what's stored.
+
+   Strengths: Can help recover specific chunks of text that were recently copied or deleted.
+
+   Weakness: Registers only capture discrete copy/delete operations, not the full state of the file. They're also only saved to viminfo during a normal exit, so if the system crashes, recent register contents are likely lost. This is not a reliable recovery mechanism for crash scenarios.
+
+4. BACKUP FILES
+   Vi can be configured to keep a backup of the file as it was before the current editing session:
+   set backup
+   set backupdir=~/.vim/backup
+
+   When you open config.yaml and start editing, vi copies the original to config.yaml~ (or to the backupdir). This backup reflects the last saved state.
+
+   Strengths: Guarantees you can always get back to the last saved version.
+
+   Weakness: Only preserves the state at the time of the last save. Everything typed since the last :w is gone. Not useful for recovering unsaved work.
+
+5. AUTO-RECOVERY (autowrite / autocommand based)
+   You can configure vim to automatically save at certain triggers:
+   set autowrite
+   autocmd CursorHold * silent! write
+
+   The first saves automatically when you switch buffers or run external commands. The second saves every time the cursor is idle for a few seconds.
+
+   Strengths: Minimizes the window of potential data loss by saving frequently.
+
+   Weakness: Frequent automatic saves can be dangerous for configuration files. If you're in the middle of making changes and the file is in a broken state, an autosave writes that broken state to disk. Now the "original" is corrupted too. For critical config files this could cause the system to load a half-edited configuration.
+
+Most Reliable Recovery Strategy:
+---------------------------------
+
+The most reliable approach is swap file recovery, combined with persistent undo as a secondary layer.
+
+Here's why: Swap files are the only mechanism that captures unsaved changes automatically without any explicit configuration needed. They work out of the box. The swap file is written frequently enough that you typically lose at most a few keystrokes. After a crash, the recovery process is straightforward - vi detects the swap file and offers to recover.
+
+Adding persistent undo on top gives you an extra safety net. Even after successful swap recovery, you can use the undo history to step through changes and verify each one. If the swap file itself got corrupted (rare but possible), the undo file might still have enough history to help.
+
+The recommended setup in ~/.vimrc would be:
+   set undofile
+   set undodir=~/.vim/undodir
+   set backup
+   set backupdir=~/.vim/backup
+   set updatecount=50
+   set updatetime=2000
+
+The updatecount=50 makes vi write to the swap file every 50 characters instead of the default 200. The updatetime=2000 reduces the idle threshold from 4 seconds to 2. For critical configuration files, this tighter interval significantly reduces the window of potential loss.
+
+I would NOT recommend autowrite for critical config files because the risk of saving a partially edited (and potentially broken) config outweighs the benefit. It's better to lose a few seconds of edits than to corrupt the live configuration file.
+
+Commands to Demonstrate:
+-------------------------
+
+1. vi -r
+   Lists all swap files that can be recovered. Shows which files had unsaved changes when the crash happened.
+
+2. vi -r config.yaml
+   Opens config.yaml and automatically applies recovery from the swap file. After recovery, you should immediately :w to save.
+
+3. ls -la .*.swp
+   Shows hidden swap files in the current directory. If these exist, it means either a file is currently being edited or a previous session crashed.
+
+4. :undolist (inside vim)
+   Shows the undo tree with timestamps. Useful for finding the exact point to recover to.
+
+5. After recovery, always delete the swap file:
+   rm .config.yaml.swp
+   Otherwise vi will keep asking about recovery every time you open the file.
